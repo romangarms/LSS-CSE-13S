@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Treat Jar Tests — CSE 13S asgn8</title>
+<style>
+  :root {
+    --ink: #1f2d36; --muted: #6b7a85; --line: #dcd5c4; --bg: #f4efe3; --card: #fffdf8;
+    --sea: #1f6f9c; --pass: #0f7f8c; --pass-soft: #d9f1f3; --fail: #a35f00; --fail-soft: #ffe7b8;
+    --good: #2e8b57; --good-soft: #dcf2e5; --bad: #c0392b; --bad-soft: #f8dcd8;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+  header { display: flex; align-items: baseline; gap: 16px; padding: 10px 20px; background: var(--sea); color: #fff; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 20px; }
+  header .sub { opacity: .85; font-size: 14px; }
+  main { padding: 14px 18px 24px; max-width: 1440px; margin: 0 auto; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .panel h2 { margin: 0 0 8px; font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .panel h2 code { text-transform: none; letter-spacing: 0; }
+  .hint { color: var(--muted); font-size: 14px; margin: 0 0 8px; }
+  code, .mono { font-family: var(--mono); font-size: 13px; }
+  button { font: inherit; }
+  button.btn { border: 1px solid var(--line); background: #fff; border-radius: 9px; padding: 9px 14px; font-weight: 600; cursor: pointer; color: var(--ink); }
+  button.btn:hover:not(:disabled) { border-color: var(--sea); }
+  button.btn.primary { background: var(--sea); border-color: var(--sea); color: #fff; }
+  button.btn:disabled { opacity: .4; cursor: not-allowed; }
+  .hidden { display: none !important; }
+
+  .goal { margin-bottom: 14px; font-size: 16px; }
+  .goal b { color: var(--sea); }
+  .cols { display: grid; grid-template-columns: minmax(250px, 300px) minmax(330px, 1fr) minmax(430px, 1.25fr); gap: 14px; align-items: start; }
+  @media (max-width: 1080px) { .cols { grid-template-columns: 1fr; } }
+
+  /* jar.h */
+  .spec { margin: 0; padding: 0; list-style: none; }
+  .spec li { padding: 7px 0; border-bottom: 1px solid #f0ebe0; font-size: 14px; }
+  .spec li:last-child { border-bottom: 0; }
+  .spec code { display: block; font-weight: 600; margin-bottom: 2px; }
+  .jarbox { margin-top: 10px; background: #f6f1e5; border-radius: 10px; padding: 10px; text-align: center; }
+  .jarbox .cap { font-size: 13px; color: var(--muted); }
+  .jarbox svg { width: 120px; height: auto; display: block; margin: 4px auto 0; }
+
+  /* builder */
+  .palette { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; margin-bottom: 12px; }
+  .palette .fn { font: 600 13px var(--mono); white-space: nowrap; }
+  .palette .opts { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 8px 12px; min-width: 46px; font-weight: 600; cursor: pointer; color: var(--ink); }
+  .chip:hover { border-color: var(--sea); background: #e3f1fa; }
+  .code { font: 13.5px/1.75 var(--mono); background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-height: 120px; }
+  .code .fixed { color: var(--muted); }
+  .code .step { display: flex; align-items: center; gap: 8px; padding-left: 28px; }
+  .code .step button { all: unset; cursor: pointer; color: var(--muted); padding: 0 6px; border-radius: 6px; font: 600 13px system-ui; }
+  .code .step button:hover { background: var(--bad-soft); color: var(--bad); }
+  .code .empty { padding-left: 28px; color: #b3a98f; font-family: system-ui, sans-serif; font-size: 13.5px; }
+  .actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
+
+  /* results */
+  table.grid { border-collapse: separate; border-spacing: 4px; width: 100%; table-layout: fixed; }
+  table.grid th:first-child { width: 78px; }
+  table.grid th { font: 600 12.5px var(--mono); color: var(--ink); padding: 2px 2px 4px; text-align: center; }
+  table.grid th .dog { display: block; font-size: 20px; line-height: 1.2; }
+  table.grid th.caught { color: var(--fail); }
+  table.grid td.name { font: 600 13px var(--mono); white-space: nowrap; padding-right: 6px; }
+  table.grid td.name button { all: unset; cursor: pointer; color: var(--muted); padding: 0 5px; border-radius: 6px; font: 600 13px system-ui; }
+  table.grid td.name button:hover { background: var(--bad-soft); color: var(--bad); }
+  td.cell { padding: 0; }
+  td.cell button { width: 100%; border: 2px solid transparent; border-radius: 7px; padding: 7px 2px; font: 700 12.5px var(--mono); cursor: pointer; }
+  td.cell button.pass { background: var(--pass-soft); color: var(--pass); }
+  td.cell button.fail { background: var(--fail-soft); color: var(--fail); }
+  td.cell button.sel { border-color: var(--ink); }
+  .bugrow td { font-size: 12px; color: var(--muted); text-align: center; vertical-align: top; padding: 2px; line-height: 1.3; }
+  .bugrow td.ok { color: var(--good); font-weight: 600; }
+  .status { margin-top: 10px; padding: 9px 12px; border-radius: 9px; background: #f6f1e5; font-size: 14.5px; }
+  .status.win { background: var(--good-soft); color: #1d5e3a; font-weight: 600; }
+  .status.warn { background: var(--bad-soft); color: #8a2a20; font-weight: 600; }
+
+  .trace { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+  .trace .cmd { font: 13px/1.7 var(--mono); background: #23303a; color: #e8eef2; border-radius: 8px; padding: 8px 10px; }
+  .trace .cmd .p { color: #8fa3b0; }
+  .trace ol { list-style: none; margin: 8px 0; padding: 0; font: 13.5px/1.8 var(--mono); }
+  .trace li { display: flex; gap: 8px; align-items: baseline; padding: 0 6px; border-radius: 6px; }
+  .trace li .mark { width: 16px; text-align: center; font-weight: 700; }
+  .trace li.ok .mark { color: var(--good); }
+  .trace li.no { background: var(--fail-soft); }
+  .trace li.no .mark { color: var(--bad); }
+  .trace li.skip { color: #b3a98f; }
+  .trace li .note { font: 13px system-ui, sans-serif; color: var(--muted); margin-left: auto; white-space: nowrap; }
+  .trace li.no .note { color: var(--fail); font-weight: 600; }
+  .verdict { font-size: 14.5px; }
+  .verdict b.pass { color: var(--pass); }
+  .verdict b.fail { color: var(--fail); }
+  .tutor { margin-top: 12px; font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Treat Jar Tests</h1>
+  <span class="sub">CSE 13S · asgn8 warm-up: what a unit test is and how it catches a bug</span>
+</header>
+<main>
+  <div class="panel goal">
+    Six programmers each wrote the code for a dog-treat jar. <b>Five of the jars have a bug. One is correct.</b>
+    You can't read their code. You can only call the functions and check what comes back.
+    <b>Goal: write tests until every buggy jar has a FAIL.</b>
+  </div>
+
+  <div class="cols">
+    <section class="panel">
+      <h2>What a jar should do (<code>jar.h</code>)</h2>
+      <ul class="spec">
+        <li><code>Jar *jar_create(3)</code>A new, empty jar that holds up to 3 treats.</li>
+        <li><code>bool jar_add(j)</code>Puts in one treat and returns true. If the jar is full, returns false and nothing changes.</li>
+        <li><code>bool jar_take(j)</code>Takes out one treat and returns true. If the jar is empty, returns false and nothing changes.</li>
+        <li><code>int jar_count(j)</code>How many treats are in the jar.</li>
+        <li><code>bool jar_empty(j)</code>True when the count is 0.</li>
+        <li><code>bool jar_full(j)</code>True when the count is 3.</li>
+      </ul>
+      <div class="jarbox">
+        <div class="cap">After the calls in your test, a <b>correct</b> jar holds:</div>
+        <svg id="jar" viewBox="0 0 120 130" aria-hidden="true"></svg>
+        <div class="cap" id="jarcount"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Build a test</h2>
+      <p class="hint">Click a button to add a line. Each line calls one function and says what a correct jar returns.</p>
+      <div class="palette" id="palette"></div>
+      <div class="code" id="code"></div>
+      <div class="actions">
+        <button class="btn primary" id="run">Run on all 6 jars</button>
+        <button class="btn" id="clear">Clear</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Results: every test × every jar</h2>
+      <p class="hint">Each test is compiled with one jar's <code>.o</code> file and run. Click a result to see what happened.</p>
+      <table class="grid" id="grid"></table>
+      <div class="status" id="status"></div>
+      <div class="trace" id="trace"></div>
+      <div class="tutor"><button class="btn" id="reveal">Tutor: show the bugs</button></div>
+    </section>
+  </div>
+</main>
+
+<script>
+const CAP = 3;
+
+// Each jar is one programmer's version. "start" is the count in a new jar.
+const JARS = [
+  { name: 'coco', start: 0, bug: 'jar_add() works on a full jar (count goes to 4)',
+    add: s => s.n > CAP ? false : (s.n++, true) },
+  { name: 'daisy', start: 0, bug: 'jar_full() says true one treat early (at 2)',
+    full: s => s.n >= CAP - 1 },
+  { name: 'milo', start: 0, bug: null },
+  { name: 'otis', start: 0, bug: "jar_take() returns true but doesn't lower the count",
+    take: s => s.n > 0 },
+  { name: 'pepper', start: 1, bug: 'a new jar already has 1 treat in it' },
+  { name: 'rex', start: 0, bug: 'jar_take() on an empty jar returns true',
+    take: s => s.n === 0 ? true : (s.n--, true) },
+];
+const CORRECT = {
+  add: s => s.n >= CAP ? false : (s.n++, true),
+  take: s => s.n === 0 ? false : (s.n--, true),
+  count: s => s.n,
+  empty: s => s.n === 0,
+  full: s => s.n >= CAP,
+};
+const FUNCS = [
+  { fn: 'add', opts: [true, false] },
+  { fn: 'take', opts: [true, false] },
+  { fn: 'count', opts: [0, 1, 2, 3] },
+  { fn: 'empty', opts: [true, false] },
+  { fn: 'full', opts: [true, false] },
+];
+
+function call(jar, fn, s) { return (jar[fn] || CORRECT[fn])(s); }
+function line(step) { return `assert(jar_${step.fn}(j) == ${step.want});`; }
+
+// Run one test on one jar. Returns what each assert saw, and where it stopped.
+function runTest(test, jar) {
+  const s = { n: jar.start };
+  const seen = [];
+  for (let i = 0; i < test.steps.length; i++) {
+    const got = call(jar, test.steps[i].fn, s);
+    seen.push(got);
+    if (got !== test.steps[i].want) return { pass: false, failedAt: i, seen };
+  }
+  return { pass: true, failedAt: -1, seen };
+}
+
+let draft = [];
+let tests = [{ id: 1, steps: [ { fn: 'add', want: true }, { fn: 'take', want: true }, { fn: 'empty', want: true } ] }];
+let nextId = 2;
+let sel = { test: 1, jar: 'otis' };
+let revealed = false;
+
+const $ = id => document.getElementById(id);
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const k in attrs || {}) {
+    if (k === 'class') e.className = attrs[k];
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), attrs[k]);
+    else e.setAttribute(k, attrs[k]);
+  }
+  for (const kid of kids) e.append(kid);
+  return e;
+}
+
+function renderPalette() {
+  const p = $('palette');
+  p.replaceChildren();
+  for (const f of FUNCS) {
+    p.append(el('div', { class: 'fn' }, `jar_${f.fn}(j)`));
+    const opts = el('div', { class: 'opts' });
+    for (const o of f.opts) {
+      const label = f.fn === 'count' ? `== ${o}` : `returns ${o}`;
+      opts.append(el('button', { class: 'chip', 'data-fn': f.fn, 'data-want': String(o),
+        onclick: () => { if (draft.length < 12) { draft.push({ fn: f.fn, want: o }); renderDraft(); } } }, label));
+    }
+    p.append(opts);
+  }
+}
+
+function renderDraft() {
+  const c = $('code');
+  c.replaceChildren();
+  c.append(el('div', { class: 'fixed' }, 'int main(void) {'));
+  c.append(el('div', { class: 'fixed', style: 'padding-left:28px' }, 'Jar *j = jar_create(3);'));
+  if (draft.length === 0) c.append(el('div', { class: 'empty' }, '(no asserts yet)'));
+  draft.forEach((st, i) => {
+    c.append(el('div', { class: 'step' }, line(st),
+      el('button', { title: 'Remove this line', 'aria-label': 'Remove this line',
+        onclick: () => { draft.splice(i, 1); renderDraft(); } }, '✕')));
+  });
+  c.append(el('div', { class: 'fixed', style: 'padding-left:28px' }, 'jar_free(&j);'));
+  c.append(el('div', { class: 'fixed', style: 'padding-left:28px' }, 'return 0;'));
+  c.append(el('div', { class: 'fixed' }, '}'));
+  renderJar();
+}
+
+// Draw what a correct jar holds after the draft's calls.
+function renderJar() {
+  const s = { n: 0 };
+  for (const st of draft) CORRECT[st.fn](s);
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = $('jar');
+  svg.replaceChildren();
+  const mk = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); svg.append(e); return e; };
+  mk('rect', { x: 34, y: 4, width: 52, height: 12, rx: 4, fill: '#b98a4a' });
+  mk('path', { d: 'M28 18 H92 V112 Q92 124 80 124 H40 Q28 124 28 112 Z', fill: '#eaf4f8', stroke: '#7fa4b8', 'stroke-width': 3 });
+  for (let i = 0; i < CAP; i++) {
+    const y = 96 - i * 30;
+    if (i < s.n) {
+      mk('rect', { x: 42, y: y + 5, width: 36, height: 10, rx: 4, fill: '#d9a05b' });
+      for (const [cx, cy] of [[42, y + 4], [42, y + 16], [78, y + 4], [78, y + 16]]) mk('circle', { cx, cy, r: 6, fill: '#d9a05b' });
+    } else {
+      mk('rect', { x: 38, y: y, width: 44, height: 20, rx: 6, fill: 'none', stroke: '#c5d6de', 'stroke-width': 1.5, 'stroke-dasharray': '4 4' });
+    }
+  }
+  $('jarcount').textContent = `${s.n} of ${CAP} treats` + (s.n === 0 ? ' (empty)' : s.n === CAP ? ' (full)' : '');
+}
+
+function renderGrid() {
+  const g = $('grid');
+  g.replaceChildren();
+  const results = tests.map(t => JARS.map(j => runTest(t, j)));
+  const caught = JARS.map((j, ji) => results.some(r => !r[ji].pass));
+
+  const head = el('tr', null, el('th'));
+  JARS.forEach((j, ji) => head.append(el('th', { class: caught[ji] ? 'caught' : '' }, el('span', { class: 'dog' }, '🐶'), j.name + '.o')));
+  g.append(head);
+
+  tests.forEach((t, ti) => {
+    const row = el('tr', null, el('td', { class: 'name' }, `test_${t.id}`,
+      el('button', { title: 'Delete this test', 'aria-label': `Delete test_${t.id}`,
+        onclick: () => { tests = tests.filter(x => x !== t); if (sel && sel.test === t.id) sel = null; renderGrid(); } }, '✕')));
+    JARS.forEach((j, ji) => {
+      const r = results[ti][ji];
+      const isSel = sel && sel.test === t.id && sel.jar === j.name;
+      row.append(el('td', { class: 'cell' }, el('button', { class: (r.pass ? 'pass' : 'fail') + (isSel ? ' sel' : ''),
+        'data-test': t.id, 'data-jar': j.name,
+        onclick: () => { sel = { test: t.id, jar: j.name }; renderGrid(); } }, r.pass ? 'PASS' : 'FAIL')));
+    });
+    g.append(row);
+  });
+
+  if (revealed) {
+    const row = el('tr', { class: 'bugrow' }, el('td'));
+    JARS.forEach(j => row.append(el('td', { class: j.bug ? '' : 'ok' }, j.bug || 'correct')));
+    g.append(row);
+  }
+
+  // Status line.
+  const st = $('status');
+  const n = caught.filter(Boolean).length;
+  const goodIdx = JARS.findIndex(j => !j.bug);
+  const failsAll = tests.find((t, ti) => results[ti].every(r => !r.pass));
+  const buggyCaught = caught.filter((c, i) => c && i !== goodIdx).length;
+  st.className = 'status';
+  if (failsAll) {
+    st.classList.add('warn');
+    st.textContent = `test_${failsAll.id} FAILs on every jar, even the correct one. So the test is wrong: one of its asserts expects the wrong thing. Delete it and try again.`;
+  } else if (caught[goodIdx]) {
+    st.classList.add('warn');
+    st.textContent = `${n} jars have a FAIL, but one of your tests expects the wrong thing: it FAILs the correct jar. Check each assert against jar.h.`;
+  } else if (buggyCaught === 5) {
+    st.classList.add('win');
+    st.textContent = 'All 5 buggy jars have a FAIL. milo.o passes every test: it is the correct one.';
+  } else {
+    st.textContent = `Jars with a FAIL: ${n} of 6. Five are buggy, so ${5 - n} more to catch.`;
+  }
+  renderTrace();
+}
+
+function renderTrace() {
+  const box = $('trace');
+  box.replaceChildren();
+  const t = sel && tests.find(x => x.id === sel.test);
+  const j = sel && JARS.find(x => x.name === sel.jar);
+  if (!t || !j) { box.append(el('p', { class: 'hint' }, 'Click a PASS or FAIL above to see that run.')); return; }
+  const r = runTest(t, j);
+  const cmd = el('div', { class: 'cmd' });
+  cmd.append(el('div', null, el('span', { class: 'p' }, '$ '), `clang test_${t.id}.c ${j.name}.o -o a.out`));
+  cmd.append(el('div', null, el('span', { class: 'p' }, '$ '), './a.out'));
+  box.append(cmd);
+  const ol = el('ol');
+  if (t.steps.length === 0) ol.append(el('li', { class: 'skip' }, el('span', { class: 'mark' }, ''), '(no asserts)'));
+  t.steps.forEach((st, i) => {
+    if (r.failedAt >= 0 && i > r.failedAt) {
+      ol.append(el('li', { class: 'skip' }, el('span', { class: 'mark' }, ''), line(st), el('span', { class: 'note' }, 'never runs')));
+    } else if (i === r.failedAt) {
+      ol.append(el('li', { class: 'no' }, el('span', { class: 'mark' }, '✗'), line(st),
+        el('span', { class: 'note' }, st.fn === 'count' ? `count was ${r.seen[i]}` : `returned ${r.seen[i]}`)));
+    } else {
+      ol.append(el('li', { class: 'ok' }, el('span', { class: 'mark' }, '✓'), line(st)));
+    }
+  });
+  box.append(ol);
+  const v = el('div', { class: 'verdict' });
+  if (r.pass) {
+    v.append('Every assert was true, so ', el('code', null, 'main()'), ' reached ', el('code', null, 'return 0'),
+      '. Exit code 0 → ', el('b', { class: 'pass' }, 'PASS'), '. ',
+      t.steps.length === 0 ? 'A test with no asserts passes on everything and catches nothing.'
+        : (j.bug ? 'This test did not show a bug in this jar.' : ''));
+  } else {
+    v.append('That assert was false, so the program stopped right there. Exit code 134 (not 0) → ',
+      el('b', { class: 'fail' }, 'FAIL'), '.');
+  }
+  box.append(v);
+}
+
+$('run').addEventListener('click', () => {
+  if (tests.length >= 8) { $('status').className = 'status warn'; $('status').textContent = 'That is 8 tests. Delete one (✕) to make room.'; return; }
+  const t = { id: nextId++, steps: draft.slice() };
+  tests.push(t);
+  const firstFail = JARS.find(j => !runTest(t, j).pass);
+  sel = { test: t.id, jar: (firstFail || JARS[0]).name };
+  draft = [];
+  renderDraft();
+  renderGrid();
+});
+$('clear').addEventListener('click', () => { draft = []; renderDraft(); });
+$('reveal').addEventListener('click', () => {
+  revealed = !revealed;
+  $('reveal').textContent = revealed ? 'Tutor: hide the bugs' : 'Tutor: show the bugs';
+  renderGrid();
+});
+
+renderPalette();
+renderDraft();
+renderGrid();
+</script>
+</body>
+</html>
