@@ -19,8 +19,10 @@ Or open it from your Codespace:
 ```bash
 cd treat-jars && python3 -m http.server 8000     # then open the forwarded port 8000
 ```
-Six versions of a treat jar, five with a bug. Build tests until every buggy jar has a FAIL.
-Click any PASS or FAIL to see that run line by line.
+Six versions of a treat jar, five with a bug.
+1. **The idea:** call a jar's functions by hand and compare the answers with `jar.h`.
+2. **How a test works:** run one test a line at a time and see what makes it PASS or FAIL.
+3. **Write tests:** build tests until every buggy jar has a FAIL.
 
 ## The cart (`cart/`)
 `tests/cart.h` describes a shopping cart: what each function does and what it returns. Read it

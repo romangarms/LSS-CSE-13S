@@ -93,24 +93,70 @@
   .verdict b.pass { color: var(--pass); }
   .verdict b.fail { color: var(--fail); }
   .tutor { margin-top: 12px; font-size: 13px; }
+
+  .tabs { display: flex; gap: 6px; margin-left: auto; }
+  .tab { border: 0; border-radius: 8px; padding: 9px 16px; font: inherit; font-weight: 600; cursor: pointer; background: rgba(255,255,255,.16); color: #fff; }
+  .tab.active { background: #fff; color: var(--sea); }
+  .page { max-width: 1440px; }
+  .narrow { max-width: 980px; margin: 0 auto; }
+  .big { font-size: 17px; line-height: 1.55; }
+  .big p { margin: 0 0 10px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; margin-top: 14px; }
+  @media (max-width: 860px) { .two { grid-template-columns: 1fr; } }
+  .next { display: flex; justify-content: flex-end; margin-top: 14px; }
+  .dogs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .dogbtn { border: 2px solid var(--line); background: #fff; border-radius: 9px; padding: 6px 10px; cursor: pointer; font: 600 13px var(--mono); color: var(--ink); }
+  .dogbtn.active { border-color: var(--sea); background: #e3f1fa; }
+  .calls { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .calls .chip { font: 600 13px var(--mono); }
+  .log { font: 13.5px/1.8 var(--mono); background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-height: 150px; }
+  .log .ret { font-weight: 700; color: var(--sea); }
+  .log .muted { color: #b3a98f; font-family: system-ui, sans-serif; }
+  .walk { font: 14px/1.9 var(--mono); background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 8px 6px; }
+  .walk div { padding: 0 8px 0 30px; border-radius: 6px; position: relative; white-space: pre; }
+  .walk div.cur { background: #e3f1fa; }
+  .walk div.cur::before { content: '\25B6'; position: absolute; left: 8px; color: var(--sea); }
+  .walk div.ok::before { content: '\2713'; position: absolute; left: 9px; color: var(--good); font-weight: 700; }
+  .walk div.no { background: var(--fail-soft); }
+  .walk div.no::before { content: '\2717'; position: absolute; left: 9px; color: var(--bad); font-weight: 700; }
+  .walk div.dim { color: #b3a98f; }
+  .say { min-height: 96px; background: #f6f1e5; border-radius: 10px; padding: 12px 14px; font-size: 16px; margin-bottom: 10px; }
+  .say b.pass { color: var(--pass); } .say b.fail { color: var(--fail); }
+  .runall { margin-top: 12px; }
+  .runall .row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .runall .res { border-radius: 7px; padding: 6px 10px; font: 700 12.5px var(--mono); }
+  .runall .res.pass { background: var(--pass-soft); color: var(--pass); }
+  .runall .res.fail { background: var(--fail-soft); color: var(--fail); }
+  .cols3 { display: grid; grid-template-columns: minmax(360px, 1fr) minmax(430px, 1.2fr); gap: 14px; align-items: start; }
+  @media (max-width: 900px) { .cols3 { grid-template-columns: 1fr; } }
+  details.ref { margin-bottom: 10px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; background: #fff; }
+  details.ref summary { cursor: pointer; font-weight: 600; }
+  .buildtop .jarbox { margin: 0 0 10px; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 6px 10px; text-align: left; }
+  .buildtop .jarbox svg { width: 46px; margin: 0; }
 </style>
 </head>
 <body>
 <header>
   <h1>Treat Jar Tests</h1>
-  <span class="sub">CSE 13S · asgn8 warm-up: what a unit test is and how it catches a bug</span>
+  <span class="sub">CSE 13S · asgn8 warm-up</span>
+  <nav class="tabs">
+    <button class="tab active" data-page="1">1 · The idea</button>
+    <button class="tab" data-page="2">2 · How a test works</button>
+    <button class="tab" data-page="3">3 · Write tests</button>
+  </nav>
 </header>
 <main>
-  <div class="panel goal">
-    Six programmers each wrote the code for a dog-treat jar. <b>Five of the jars have a bug. One is correct.</b>
-    You can't read their code. You can only call the functions and check what comes back.
-    <b>Goal: write tests until every buggy jar has a FAIL.</b>
-  </div>
 
-  <div class="cols">
-    <section class="panel">
-      <h2>What a jar should do (<code>jar.h</code>)</h2>
-      <ul class="spec">
+  <!-- PAGE 1 -->
+  <div class="page narrow" id="page1">
+    <div class="panel big">
+      <p>Six programmers each wrote the code for a dog-treat jar. <b>Five of the jars have a bug. One is correct.</b></p>
+      <p>You can't read their code. All you can do is call a jar's functions and look at what comes back.</p>
+    </div>
+    <div class="two">
+      <section class="panel">
+        <h2>What a jar should do (<code>jar.h</code>)</h2>
+        <ul class="spec">
         <li><code>Jar *jar_create(3)</code>A new, empty jar that holds up to 3 treats.</li>
         <li><code>bool jar_add(j)</code>Puts in one treat and returns true. If the jar is full, returns false and nothing changes.</li>
         <li><code>bool jar_take(j)</code>Takes out one treat and returns true. If the jar is empty, returns false and nothing changes.</li>
@@ -118,32 +164,93 @@
         <li><code>bool jar_empty(j)</code>True when the count is 0.</li>
         <li><code>bool jar_full(j)</code>True when the count is 3.</li>
       </ul>
-      <div class="jarbox">
-        <div class="cap">After the calls in your test, a <b>correct</b> jar holds:</div>
-        <svg id="jar" viewBox="0 0 120 130" aria-hidden="true"></svg>
-        <div class="cap" id="jarcount"></div>
-      </div>
-    </section>
+      </section>
+      <section class="panel">
+        <h2>Try a jar by hand</h2>
+        <p class="hint">Pick a jar, then call its functions. Does every answer match <code>jar.h</code>?</p>
+        <div class="dogs" id="dogs"></div>
+        <div class="calls" id="calls"></div>
+        <div class="log" id="log"></div>
+      </section>
+    </div>
+    <div class="panel big" style="margin-top:14px">
+      Checking six jars by hand is slow, and you'd have to do it again every time the code changes.
+      A <b>unit test</b> is a small program that makes the calls and checks the answers for you.
+    </div>
+    <div class="next"><button class="btn primary" data-go="2">Next: how a test works →</button></div>
+  </div>
 
-    <section class="panel">
-      <h2>Build a test</h2>
-      <p class="hint">Click a button to add a line. Each line calls one function and says what a correct jar returns.</p>
-      <div class="palette" id="palette"></div>
-      <div class="code" id="code"></div>
-      <div class="actions">
-        <button class="btn primary" id="run">Run on all 6 jars</button>
-        <button class="btn" id="clear">Clear</button>
-      </div>
-    </section>
+  <!-- PAGE 2 -->
+  <div class="page narrow hidden" id="page2">
+    <div class="panel big">
+      A test is a C program with its own <code>main()</code>. Each <code>assert()</code> is one check.
+      <b>Press Next line to run this test one line at a time.</b>
+    </div>
+    <div class="two">
+      <section class="panel">
+        <h2><code>test_1.c</code>, running on <span id="walkjar"></span></h2>
+        <div class="walk" id="walk"></div>
+      </section>
+      <section class="panel">
+        <h2>What just happened</h2>
+        <div class="say" id="say"></div>
+        <div class="actions">
+          <button class="btn primary" id="step">Next line</button>
+          <button class="btn" id="again">Start over</button>
+        </div>
+        <div class="runall hidden" id="tryother">
+          <p class="hint" style="margin:12px 0 6px">Now run the same test on a different jar:</p>
+          <div class="dogs" id="walkdogs"></div>
+        </div>
+        <div class="runall hidden" id="runall">
+          <p class="hint" style="margin:0">In asgn8, <code>runner.sh</code> does this for you: it runs every test on every unit and prints one line for each.</p>
+          <div class="row" id="runallrow"></div>
+        </div>
+      </section>
+    </div>
+    <div class="next"><button class="btn primary" data-go="3">Next: write your own tests →</button></div>
+  </div>
 
-    <section class="panel">
-      <h2>Results: every test × every jar</h2>
-      <p class="hint">Each test is compiled with one jar's <code>.o</code> file and run. Click a result to see what happened.</p>
-      <table class="grid" id="grid"></table>
-      <div class="status" id="status"></div>
-      <div class="trace" id="trace"></div>
-      <div class="tutor"><button class="btn" id="reveal">Tutor: show the bugs</button></div>
-    </section>
+  <!-- PAGE 3 -->
+  <div class="page hidden" id="page3">
+    <div class="panel goal">
+      <b>Goal: write tests until all 5 buggy jars have a FAIL.</b> test_1 already catches two of them.
+    </div>
+    <div class="cols3">
+      <section class="panel">
+        <h2>Build a test</h2>
+        <p class="hint">Click a button to add a line. Each line calls one function and says what a correct jar returns.</p>
+        <details class="ref"><summary>What a jar should do (jar.h)</summary><ul class="spec">
+        <li><code>Jar *jar_create(3)</code>A new, empty jar that holds up to 3 treats.</li>
+        <li><code>bool jar_add(j)</code>Puts in one treat and returns true. If the jar is full, returns false and nothing changes.</li>
+        <li><code>bool jar_take(j)</code>Takes out one treat and returns true. If the jar is empty, returns false and nothing changes.</li>
+        <li><code>int jar_count(j)</code>How many treats are in the jar.</li>
+        <li><code>bool jar_empty(j)</code>True when the count is 0.</li>
+        <li><code>bool jar_full(j)</code>True when the count is 3.</li>
+      </ul></details>
+        <div class="buildtop">
+          <div class="palette" id="palette"></div>
+          <div class="jarbox">
+            <div class="cap">A <b>correct</b> jar now holds:</div>
+            <svg id="jar" viewBox="0 0 120 130" aria-hidden="true"></svg>
+            <div class="cap" id="jarcount"></div>
+          </div>
+        </div>
+        <div class="code" id="code"></div>
+        <div class="actions">
+          <button class="btn primary" id="run">Run on all 6 jars</button>
+          <button class="btn" id="clear">Clear</button>
+        </div>
+      </section>
+      <section class="panel">
+        <h2>Results: every test × every jar</h2>
+        <p class="hint">Click a PASS or FAIL to see that run.</p>
+        <table class="grid" id="grid"></table>
+        <div class="status" id="status"></div>
+        <div class="trace" id="trace"></div>
+        <div class="tutor"><button class="btn" id="reveal">Tutor: show the bugs</button></div>
+      </section>
+    </div>
   </div>
 </main>
 
@@ -370,6 +477,84 @@ $('reveal').addEventListener('click', () => {
   $('reveal').textContent = revealed ? 'Tutor: hide the bugs' : 'Tutor: show the bugs';
   renderGrid();
 });
+
+
+// ----- pages -----
+function showPage(n) {
+  for (const i of [1, 2, 3]) $('page' + i).classList.toggle('hidden', i !== n);
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', Number(t.dataset.page) === n));
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => showPage(Number(t.dataset.page))));
+document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => showPage(Number(b.dataset.go))));
+
+// ----- page 1: try a jar by hand -----
+let handJar = JARS[0], handState = { n: JARS[0].start }, handLog = [];
+function renderHand() {
+  const d = $('dogs'); d.replaceChildren();
+  for (const j of JARS) d.append(el('button', { class: 'dogbtn' + (j === handJar ? ' active' : ''), 'data-jar': j.name,
+    onclick: () => { handJar = j; handState = { n: j.start }; handLog = []; renderHand(); } }, '🐶 ' + j.name));
+  const c = $('calls'); c.replaceChildren();
+  for (const f of FUNCS) c.append(el('button', { class: 'chip', 'data-call': f.fn,
+    onclick: () => { if (handLog.length >= 12) handLog.shift(); handLog.push([f.fn, call(handJar, f.fn, handState)]); renderHand(); } }, `jar_${f.fn}(j)`));
+  const l = $('log'); l.replaceChildren();
+  l.append(el('div', null, `Jar *j = jar_create(3);   // ${handJar.name}'s jar`));
+  if (handLog.length === 0) l.append(el('div', { class: 'muted' }, 'Click a function above to call it.'));
+  for (const [fn, got] of handLog) l.append(el('div', null, `jar_${fn}(j)  →  `, el('span', { class: 'ret' }, String(got))));
+}
+
+// ----- page 2: walk through test_1 one line at a time -----
+const WALK_TEST = { id: 1, steps: [ { fn: 'add', want: true }, { fn: 'take', want: true }, { fn: 'empty', want: true } ] };
+let walkJar = JARS.find(j => j.name === 'milo'), walkPos = -1, walkSeen = new Set();
+// lines: 0 main, 1 create, 2..4 asserts, 5 free, 6 return, 7 }
+function renderWalk() {
+  const r = runTest(WALK_TEST, walkJar);
+  const failLine = r.pass ? -1 : 2 + r.failedAt;
+  const lines = ['int main(void) {', '    Jar *j = jar_create(3);', ...WALK_TEST.steps.map(st => '    ' + line(st)), '    jar_free(&j);', '    return 0;', '}'];
+  const done = (failLine >= 0 && walkPos >= failLine) || walkPos >= 6;
+  $('walkjar').textContent = walkJar.name + '.o';
+  const w = $('walk'); w.replaceChildren();
+  lines.forEach((t, i) => {
+    let cls = '';
+    if (i === failLine && walkPos >= failLine) cls = 'no';
+    else if (failLine >= 0 && walkPos >= failLine && i > failLine && i < 7) cls = 'dim';
+    else if (i === walkPos) cls = 'cur';
+    else if (i >= 2 && i <= 4 && i < walkPos) cls = 'ok';
+    w.append(el('div', { class: cls }, t));
+  });
+  const say = $('say'); say.replaceChildren();
+  if (walkPos < 0) {
+    say.append(el('code', null, `clang test_1.c ${walkJar.name}.o -o a.out`), el('br'),
+      `The test is compiled together with ONE jar's code (${walkJar.name}.o). Then the program runs.`);
+  } else if (walkPos === 1) {
+    say.append('Make a new jar that holds 3 treats. Every test starts by setting up what it needs.');
+  } else if (walkPos >= 2 && walkPos <= 4) {
+    const st = WALK_TEST.steps[walkPos - 2], got = r.seen[walkPos - 2];
+    say.append(el('code', null, `jar_${st.fn}(j)`), ` returned ${got}. The test expected ${st.want}. `);
+    if (got === st.want) say.append('The assert is true, so the program keeps going.');
+    else say.append('The assert is false, so the program stops right here. The lines below never run. Exit code 134 (not 0) → ', el('b', { class: 'fail' }, 'FAIL'), '.');
+  } else if (walkPos === 5) {
+    say.append('Every check was true. Clean up the jar.');
+  } else if (walkPos >= 6) {
+    say.append(el('code', null, 'main()'), ' returns 0. Exit code 0 → ', el('b', { class: 'pass' }, 'PASS'), '. This test found nothing wrong with this jar.');
+  } else {
+    say.append('The program starts at ', el('code', null, 'main()'), '.');
+  }
+  $('step').disabled = done;
+  if (done) walkSeen.add(walkJar.name);
+  $('tryother').classList.toggle('hidden', walkSeen.size === 0);
+  const wd = $('walkdogs'); wd.replaceChildren();
+  for (const j of JARS) wd.append(el('button', { class: 'dogbtn' + (j === walkJar ? ' active' : ''), 'data-walkjar': j.name,
+    onclick: () => { walkJar = j; walkPos = -1; renderWalk(); } }, '🐶 ' + j.name));
+  $('runall').classList.toggle('hidden', walkSeen.size < 2);
+  const row = $('runallrow'); row.replaceChildren();
+  for (const j of JARS) { const p = runTest(WALK_TEST, j).pass; row.append(el('span', { class: 'res ' + (p ? 'pass' : 'fail') }, (p ? 'PASS ' : 'FAIL ') + j.name + '.o')); }
+}
+$('step').addEventListener('click', () => { walkPos = walkPos < 0 ? 0 : walkPos + 1; renderWalk(); });
+$('again').addEventListener('click', () => { walkPos = -1; renderWalk(); });
+
+renderHand();
+renderWalk();
 
 renderPalette();
 renderDraft();
