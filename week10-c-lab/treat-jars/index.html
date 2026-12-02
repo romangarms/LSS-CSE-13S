@@ -111,6 +111,9 @@
   .calls .chip { font: 600 13px var(--mono); }
   .log { font: 13.5px/1.8 var(--mono); background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-height: 150px; }
   .log .ret { font-weight: 700; color: var(--sea); }
+  .log .ret.t { color: var(--good); background: var(--good-soft); border-radius: 5px; padding: 1px 7px; }
+  .log .ret.f { color: var(--bad); background: var(--bad-soft); border-radius: 5px; padding: 1px 7px; }
+  .log .ret.n { color: var(--ink); background: #eee8d8; border-radius: 5px; padding: 1px 7px; }
   .log .muted { color: #b3a98f; font-family: system-ui, sans-serif; }
   .walk { font: 14px/1.9 var(--mono); background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 8px 6px; }
   .walk div { padding: 0 8px 0 30px; border-radius: 6px; position: relative; white-space: pre; }
@@ -500,7 +503,7 @@ function renderHand() {
   const l = $('log'); l.replaceChildren();
   l.append(el('div', null, `Jar *j = jar_create(3);   // ${handJar.name}'s jar`));
   if (handLog.length === 0) l.append(el('div', { class: 'muted' }, 'Click a function above to call it.'));
-  for (const [fn, got] of handLog) l.append(el('div', null, `jar_${fn}(j)  →  `, el('span', { class: 'ret' }, String(got))));
+  for (const [fn, got] of handLog) l.append(el('div', null, `jar_${fn}(j)  →  `, el('span', { class: 'ret ' + (got === true ? 't' : got === false ? 'f' : 'n') }, String(got))));
 }
 
 // ----- page 2: walk through test_1 one line at a time -----
