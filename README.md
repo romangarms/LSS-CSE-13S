@@ -12,5 +12,6 @@ Practice materials from Learning Support Services (LSS) tutoring sessions for UC
 | [`week7-c-lab/`](week7-c-lab/) | asgn6 (unique) prep, trees in C: a tutor demo of `calloc()`/`free()` on one struct, then a family tree with a recursive count and a post-order free |
 | [`week8-c-lab/`](week8-c-lab/) | asgn7 (Surfin' U.S.A.) prep, graphs and DFS: an interactive road-trip page (adjacency matrix, stack, depth-first search step by step), then a maze with a `calloc()`'d 2D array and a recursive search for every route |
 | [`week10-c-lab/`](week10-c-lab/) | asgn8 (Unit Testing) prep: an interactive page where you build tests and watch them catch buggy treat jars, then real unit tests in C for a shopping cart, run against 9 `.o` units with a `runner.sh` like asgn8's |
+| [`final-review-lab/`](final-review-lab/) | Final exam review for Lectures 24–26: ten short run-it-and-change-it programs (operator precedence, short-circuit evaluation, `time.h`, background `&`, `goto`, `setjmp`/`longjmp`, `stdarg.h`, preprocessor `#`/`##`/`#if`, `*` in `printf`, `fseek`/`ftell`) |
 
 These are practice exercises, not course assignments. Please follow the course's academic integrity policy.
